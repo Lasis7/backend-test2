@@ -23,6 +23,7 @@ app.use(morgan(function (tokens, req, res) {
         req.method === 'POST' ? tokens.body(req, res) : ''
     ].join(' ')
 }))
+
 // let people = [
 //   {
 //     name: 'Arto Hellas',
@@ -52,22 +53,16 @@ app.get('/api/persons', (req, res) => {
     })
 })
 
-app.get('/api/persons/:id', (req, res) => {
-    const id = req.params.id;
-    const person = people.find((p) => p.id === id);
-
-    if (person) {
-        res.json(person);
-    } else {
-        res.status(404).end();
-    }
+app.get('/api/persons/:id', (req, res, next) => {
+   Person.findById(req.params.id).then(person => {
+    res.json(person)
+   }).catch(err => next(err))
 })
 
-app.delete('/api/persons/:id', (req, res) => {
-    const id = req.params.id;
-    people = people.filter((p) => p.id !== id);
-
-    res.status(204).end();
+app.delete('/api/persons/:id', (req, res, next) => {
+    Person.findByIdAndDelete(req.params.id).then(deleted => {
+        res.json(deleted);
+    }).catch(err => next(err))
 })
 
 app.post('/api/persons', (req, res) => {
@@ -81,18 +76,47 @@ app.post('/api/persons', (req, res) => {
             error: 'number missing'
         })
     }
+    const person = new Person({
+        name: newPerson.name,
+        number: newPerson.number,
+    })
+    person.save(person).then((savedPerson) => {
+        res.json(savedPerson);
+    }) 
+})
 
-    const existingName = people.find((p) => p.name === newPerson.name);
-    if (existingName) return res.status(400).json({error: 'name must be unique'});
-    newPerson.id = Math.floor(Math.random() * 1000) + 1;
-
-    people = people.concat(newPerson);
-    res.json(newPerson);
+app.put('/api/persons/:id', (req, res, next) => {
+    const id = req.params.id
+    const updatedNumber = req.body.number;
+    Person.updateOne({ _id: id }, {$set: {number: updatedNumber}}).then(updatedPerson => {
+        res.json(updatedPerson);
+    }).catch(err => next(err))
 })
 
 app.get('/info', (req, res) => {
-    res.send(`Phonebook has info for ${people.length} people\n\n${new Date()}`);
+    Person.countDocuments({}).then((result) => {
+    res.send(`Phonebook has info for ${result} people\n\n${new Date()}`);
+    })
 });
+
+const unknownEndpoint = (request, response) => {
+  response.status(404).send({ error: 'unknown endpoint' })
+}
+
+app.use(unknownEndpoint)
+
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message)
+
+  if (error.name === 'CastError') {
+    return response.status(400).send({ error: 'malformatted id' })
+  }
+
+  next(error)
+}
+
+app.use(errorHandler);
+
 
 const PORT = process.env.PORT
 app.listen(PORT, () => {
