@@ -1,11 +1,12 @@
+require('dotenv').config();
 const express = require('express');
 const app = express();
 app.use(express.json());
 const cors = require('cors');
 app.use(cors());
 const morgan = require('morgan');
-
 app.use(express.static('dist'));
+const Person = require('./models/person');
 
 
 morgan.token('body', function getBody (req, res) {
@@ -22,32 +23,33 @@ app.use(morgan(function (tokens, req, res) {
         req.method === 'POST' ? tokens.body(req, res) : ''
     ].join(' ')
 }))
-
-let people = [
-  {
-    name: 'Arto Hellas',
-    number: '040-123456',
-    id: '1',
-  },
-  {
-    name: 'Ada Lovelace',
-    number: '39-44-5323523',
-    id: '2',
-  },
-  {
-    name: 'Dan Abramov',
-    number: '12-43-234345',
-    id: '3',
-  },
-  {
-    name: 'Mary Poppendieck',
-    number: '39-23-6423122',
-    id: '4',
-  },
-];
+// let people = [
+//   {
+//     name: 'Arto Hellas',
+//     number: '040-123456',
+//     id: '1',
+//   },
+//   {
+//     name: 'Ada Lovelace',
+//     number: '39-44-5323523',
+//     id: '2',
+//   },
+//   {
+//     name: 'Dan Abramov',
+//     number: '12-43-234345',
+//     id: '3',
+//   },
+//   {
+//     name: 'Mary Poppendieck',
+//     number: '39-23-6423122',
+//     id: '4',
+//   },
+// ];
 
 app.get('/api/persons', (req, res) => {
-    res.json(people);
+    Person.find({}).then(people => {
+        res.json(people);
+    })
 })
 
 app.get('/api/persons/:id', (req, res) => {
@@ -92,7 +94,7 @@ app.get('/info', (req, res) => {
     res.send(`Phonebook has info for ${people.length} people\n\n${new Date()}`);
 });
 
-const PORT = process.env.PORT || 3001
+const PORT = process.env.PORT
 app.listen(PORT, () => {
     console.log(`server is running on ${PORT}`);
 })
