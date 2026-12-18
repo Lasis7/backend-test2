@@ -5,6 +5,8 @@ const cors = require('cors');
 app.use(cors());
 const morgan = require('morgan');
 
+app.use(express.static('dist'));
+
 
 morgan.token('body', function getBody (req, res) {
     return JSON.stringify(req.body);
